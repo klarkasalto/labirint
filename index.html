@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабиринт</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #14100e;
+    color: #e8e0d6;
+  }
+  body { -webkit-user-select: none; user-select: none; }
+  input, select, textarea { -webkit-user-select: auto; user-select: auto; }
+  button, canvas, input, select { touch-action: manipulation; }
+  button { user-select: none; -webkit-user-select: none; }
+  header {
+    padding: 14px 16px;
+    background: #1d1714;
+    border-bottom: 2px solid #3a2f26;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: 2px; font-weight: 700; }
+  #shareCode {
+    font-size: 13px;
+    color: #f6c244;
+    background: #221a18;
+    border: 1px solid #4a3328;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  #shareCode:hover { background: #2c221e; }
+  #shareCode.hidden { display: none; }
+  main {
+    display: flex;
+    gap: 16px;
+    padding: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  canvas {
+    background: #0d0a08;
+    border: 2px solid #3a2f26;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  }
+  body.mode-blind canvas { display: none; }
+  aside {
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #setup {
+    background: #221a18;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  #setup h2 { margin: 0 0 10px; font-size: 15px; }
+  #setup label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  #setup select,
+  #setup input[type="number"],
+  #setup input[type="text"] {
+    background: #14100e;
+    color: #e8e0d6;
+    border: 1px solid #4a3328;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 13px;
+    width: 120px;
+  }
+  #seedRow { gap: 4px; }
+  #seedRow input { flex: 1; width: auto !important; }
+  #seedRow button {
+    width: auto;
+    padding: 4px 8px;
+    font-size: 13px;
+    margin: 0;
+    background: #3a2f26;
+  }
+  #seedRow button:hover { background: #4a3a2e; }
+  button {
+    background: #7a2fd0;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: #8f3fe6; }
+  button.secondary {
+    background: #3a2f26;
+    color: #e8e0d6;
+  }
+  button.secondary:hover { background: #4a3a2e; }
+  #setup button { width: 100%; margin-top: 6px; }
+  .hidden { display: none !important; }
+  #players { display: flex; flex-direction: column; gap: 8px; }
+  .player-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #221a18;
+    border: 2px solid transparent;
+  }
+  .player-card.active { border-color: #f6c244; }
+  .player-card.select { cursor: pointer; }
+  .player-card.select:hover { background: #2c221e; }
+  .player-card .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .player-card .pname { font-weight: 600; flex: 1; }
+  .player-card .pitems { font-size: 12px; color: #b8a894; }
+  .go { color: #f6c244; font-size: 12px; font-weight: 700; }
+  #status {
+    background: #1d1714;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  #status.toast { color: #f6c244; }
+  #status.move-feedback { animation: moveFeedback .38s ease-out; }
+  @keyframes moveFeedback {
+    0% { transform: scale(1); color: #e8e0d6; }
+    45% { transform: scale(1.12); color: #f6c244; }
+    100% { transform: scale(1); color: #e8e0d6; }
+  }
+  body.pre-game canvas,
+  body.pre-game #players,
+  body.pre-game #inventory,
+  body.pre-game #counters,
+  body.pre-game #status,
+  body.pre-game #log,
+  body.pre-game #help,
+  body.pre-game .arrows,
+  body.pre-game #btnRestart,
+  body.pre-game #btnPeek { display: none !important; }
+  #counters {
+    background: #221a18;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 15px;
+    text-align: center;
+    display: none;
+  }
+  body.mode-blind #counters { display: block; }
+  #log {
+    display: none;
+    background: #1d1714;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #b8a894;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  body.mode-host #log { display: block; }
+  body.mode-host #help { display: none; }
+  body.mode-host .arrows { display: grid; }
+  #btnRestart { width: 100%; background: #3a2f26; }
+  #btnRestart:hover { background: #4a3a2e; }
+  #btnPeek { width: 100%; background: #3a2f26; }
+  #btnPeek:hover { background: #4a3a2e; }
+  #board.peek { display: block !important; }
+  .arrows {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 4px;
+    justify-content: center;
+  }
+  body.mode-blind .arrows {
+    grid-template-columns: repeat(3, 96px);
+    grid-template-rows: repeat(3, 84px);
+    gap: 8px;
+  }
+  .arrows button { padding: 0; border-radius: 8px; background: #3a2f26; }
+  .arrows button:hover { background: #4a3a2e; }
+  body.mode-blind .arrows button { font-size: 34px; }
+  .arrows .empty { background: transparent; pointer-events: none; }
+  .hint {
+    font-size: 13px;
+    color: #f6c244;
+    background: #2a2016;
+    border: 1px solid #4a3328;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: none;
+  }
+  body.mode-host .hint { display: block; }
+  #help { font-size: 12px; color: #8f877b; margin: 0; }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  body.replay-active .arrows { display: none !important; }
+  #overlay .card {
+    background: #221a18;
+    padding: 30px 40px;
+    border-radius: 14px;
+    text-align: center;
+    max-width: 420px;
+  }
+  #overlay h2 { margin: 0 0 8px; font-size: 20px; }
+  #overlay p { margin: 0 0 18px; color: #b8a894; }
+  #overlay .buttons { display: flex; gap: 10px; justify-content: center; }
+  #overlay .buttons button { min-width: 110px; padding: 12px 16px; }
+  #replayOptions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+  #replayOptions button { min-width: 130px; }
+  #replayControls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 25; display: none; gap: 6px; align-items: center; background: rgba(34,26,24,.96); padding: 8px; border-radius: 10px; }
+  #replayControls.show { display: flex; }
+  #replayControls button { padding: 8px 10px; font-size: 13px; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs .tab { flex: 1; background: #2a2016; color: #b8a894; border-radius: 8px; padding: 7px 8px; font-size: 13px; }
+  .tabs .tab.active { background: #7a2fd0; color: #fff; }
+  .tab-pane.hidden { display: none; }
+  .moddesc { font-size: 12px; color: #8f877b; line-height: 1.45; margin: 8px 0 0; }
+  .mod { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-top: 8px; }
+
+  /* inventory */
+  #inventory { background: #221a18; border-radius: 8px; padding: 10px 12px; font-size: 13px; display: none; }
+  #inventory .inv-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  #inventory .coins { color: #f6c244; font-weight: 700; }
+  #inventory .inv-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  #inventory .inv-btns button { padding: 7px 10px; font-size: 13px; }
+  #inventory .shop-btn { background: #f6c244; color: #2a2016; font-weight: 700; }
+
+  /* modal */
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; z-index: 30; }
+  #modal.show { display: flex; }
+  #modal .card { background: #221a18; padding: 24px 28px; border-radius: 14px; text-align: center; max-width: 440px; width: calc(100% - 32px); }
+  #modal h2 { margin: 0 0 10px; font-size: 19px; }
+  #modal .coins-line { color: #f6c244; font-weight: 700; margin-bottom: 12px; }
+  #modal .shop-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #3a2f26; text-align: left; }
+  #modal .shop-item:last-of-type { border-bottom: none; }
+  #modal .shop-item .nm { flex: 1; }
+  #modal .shop-item .nm small { display: block; color: #8f877b; font-size: 11px; margin-top: 2px; }
+  #modal .shop-item button { padding: 8px 12px; font-size: 13px; min-width: 74px; }
+  #modal .shop-item button:disabled { opacity: .45; cursor: not-allowed; }
+  #modal .dirs { display: grid; grid-template-columns: repeat(3, 60px); gap: 6px; justify-content: center; margin: 14px 0; }
+  #modal .dirs button { padding: 12px 0; font-size: 20px; }
+  #modal .close { margin-top: 14px; width: 100%; background: #3a2f26; }
+  #btnReplay { background: #f6c244; color: #2a2016; }
+
+  @media (max-width: 860px) {
+    main { flex-direction: column; align-items: center; padding: 10px; }
+    aside { width: 100%; max-width: 520px; }
+    aside { display: flex; }
+    aside #players { order: 1; }
+    aside #inventory { order: 2; }
+    aside #counters { order: 3; }
+    aside #modeHint { order: 4; }
+    aside #status { order: 5; }
+    aside #log { order: 6; }
+    aside .arrows { order: 7; }
+    aside #btnRestart { order: 8; }
+    aside #btnPeek { order: 9; }
+    aside #help { order: 10; }
+    aside #setup { order: 20; }
+    aside .arrows { position: sticky; bottom: 8px; z-index: 5; padding: 8px; background: rgba(20,16,14,.94); border-radius: 12px; }
+    #setup label select,
+    #setup label input[type="number"],
+    #setup label input[type="text"] { flex: 1; width: auto; }
+    body.mode-host .arrows { display: grid; }
+    .arrows { grid-template-columns: repeat(3, 86px); grid-template-rows: repeat(3, 72px); }
+    .arrows button { font-size: 26px; }
+    body.mode-blind .arrows { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    body.mode-blind .arrows button { font-size: 38px; min-height: 88px; }
+    #shareCode { font-size: 13px; padding: 6px 8px; }
+    header h1 { font-size: 17px; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    .arrows { grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 52px); }
+    body.mode-blind .arrows button { min-height: 62px; font-size: 30px; }
+  }
+</style>
+</head>
+<body class="pre-game">
+<header>
+  <h1>Лабиринт</h1>
+  <button id="shareCode" class="hidden">Код лабиринта</button>
+</header>
+<main>
+  <canvas id="board"></canvas>
+  <aside>
+    <div id="setup">
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="main">Настройки</button>
+        <button type="button" class="tab" data-tab="mods">Модификации</button>
+      </div>
+      <div id="tabMain" class="tab-pane">
+      <label>Режим
+        <select id="sMode">
+          <option value="bot">Против ботов</option>
+          <option value="host" selected>Ведущий</option>
+          <option value="blind">Игрок без карты</option>
+          <option value="online">Сетевая игра</option>
+        </select>
+      </label>
+      <div id="networkPanel" class="hidden">
+        <label>Код комнаты
+          <input type="text" id="roomCode" maxlength="6" placeholder="ABC123" autocomplete="off">
+        </label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnCreateRoom" type="button" class="secondary">Создать комнату</button>
+          <button id="btnJoinRoom" type="button" class="secondary">Подключиться</button>
+          <button id="btnReady" type="button" class="hidden">Готов</button>
+        </div>
+        <p id="networkStatus" class="moddesc">Телефоны должны быть подключены к интернету и одной Wi‑Fi сети.</p>
+      </div>
+      <label id="rowPlayers"><span id="sPlayersLbl">Игроков</span>
+        <select id="sPlayers">
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+      <label id="rowSeed" class="hidden">Код лабиринта
+        <span id="seedRow">
+          <input type="text" id="sSeed" maxlength="20" placeholder="например 21x17-S3-4F9KZ2">
+          <button id="btnSeed" type="button" aria-label="случайный код">&#8635;</button>
+        </span>
+      </label>
+      <label>Ширина
+        <input type="number" id="sWidth" value="10" min="6" max="61" step="1">
+      </label>
+      <label>Высота
+        <input type="number" id="sRows" value="10" min="6" max="61" step="1">
+      </label>
+      <label>Стиль
+        <select id="sStyle">
+          <option value="1">Идеальный</option>
+          <option value="2" selected>С петлями 25%</option>
+          <option value="3">С петлями 50%</option>
+          <option value="4">Открытый 80%</option>
+          <option value="5">Длинные коридоры</option>
+          <option value="6">Пещеры</option>
+          <option value="7">Случайный рост</option>
+        </select>
+      </label>
+      </div>
+      <div id="tabMods" class="tab-pane hidden">
+        <label class="mod">Магазины на карте <input type="checkbox" id="modShops" checked></label>
+        <p class="moddesc">В лабиринте случайно появляются магазины. Монеты дают за каждую впервые пройденную клетку. В магазине можно купить ключ (пробить стену навсегда), радар (проверить 4 соседние клетки) и корону (защита флага от кражи).</p>
+        <label class="mod" style="margin-top:12px">Открытый лабиринт <input type="checkbox" id="modOpen"></label>
+        <p class="moddesc">Случайно удаляет ~40% внутренних стен — больше проходов и петель.</p>
+        <label class="mod" style="margin-top:12px">Замедляющие ловушки <input type="checkbox" id="modSlow"></label>
+        <p class="moddesc">Следующий ход игрока пропускается. Ловушка исчезает после срабатывания.</p>
+        <label class="mod" style="margin-top:12px">Телепортирующие ловушки <input type="checkbox" id="modTeleport"></label>
+        <p class="moddesc">Телепортируют игрока на случайную безопасную клетку. На финише ловушек нет.</p>
+      </div>
+      <button id="btnPlay">Играть</button>
+    </div>
+    <div id="players"></div>
+    <div id="inventory"></div>
+    <div id="counters"></div>
+    <div class="hint" id="modeHint"></div>
+    <div id="status"></div>
+    <div id="log"></div>
+    <div class="arrows">
+      <div></div>
+      <button class="mv" data-dx="0" data-dy="-1" aria-label="вверх">&#8593;</button>
+      <div></div>
+      <button class="mv" data-dx="-1" data-dy="0" aria-label="влево">&#8592;</button>
+      <div class="empty"></div>
+      <button class="mv" data-dx="1" data-dy="0" aria-label="вправо">&#8594;</button>
+      <div></div>
+      <button class="mv" data-dx="0" data-dy="1" aria-label="вниз">&#8595;</button>
+      <div></div>
+    </div>
+    <button id="btnRestart" type="button">&#8635; Новый лабиринт</button>
+    <button id="btnPeek" type="button">Подсмотреть карту</button>
+    <p id="help"></p>
+  </aside>
+</main>
+<div id="overlay">
+  <div class="card">
+    <h2 id="ovTitle">Победа!</h2>
+    <p id="ovText"></p>
+    <div id="replayOptions" class="hidden"></div>
+    <div class="buttons">
+      <button id="btnAgain">Новый лабиринт</button>
+      <button id="btnReplay" class="hidden">Реплей победителя</button>
+      <button id="btnClose" class="secondary">Закрыть</button>
+    </div>
+  </div>
+</div>
+<div id="replayControls">
+  <button id="replayPrev" type="button">◀</button>
+  <button id="replayPlay" type="button">Пауза</button>
+  <button id="replayNext" type="button">▶</button>
+  <button id="replaySpeed" type="button">1x</button>
+</div>
+<div id="modal">
+  <div class="card" id="modalCard"></div>
+</div>
+<script src="labirint.js"></script>
+</body>
+</html>

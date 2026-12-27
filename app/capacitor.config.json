@@ -1,0 +1,10 @@
+{
+  "appId": "com.game.labirint",
+  "appName": "Лабиринт",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#14100e",
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}
